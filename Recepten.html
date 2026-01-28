@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>🍽️ De Patvisklokhuisjes recepten</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:url("https://images.unsplash.com/photo-1504674900247-0877df9cc836") center/cover fixed;
+}
+.overlay{
+  min-height:100vh;
+  background:rgba(0,0,0,.55);
+  padding:20px;
+  color:#fff;
+}
+h1{text-align:center;margin-bottom:10px}
+
+/* Zoek-hero */
+.search-hero{
+  max-width:700px;
+  margin:0 auto 20px;
+  background:#fff;
+  padding:16px;
+  border-radius:14px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+  display:flex;
+  gap:10px;
+}
+.search-hero input{
+  flex:1;
+  font-size:18px;
+  padding:12px;
+}
+.search-hero select{
+  padding:12px;
+  font-size:15px;
+}
+
+/* overige controls */
+.controls{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-bottom:15px;
+}
+
+input,select,button,textarea{
+  padding:8px;
+  border-radius:6px;
+  border:none;
+  font-size:14px;
+  font-family:Arial,sans-serif;
+}
+textarea{
+  resize:none;
+  overflow:hidden;
+  min-height:120px;
+}
+button{cursor:pointer}
+
+.recipes{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+  gap:14px;
+}
+
+.card{
+  background:#fff;
+  color:#000;
+  border-radius:10px;
+  overflow:hidden;
+  cursor:pointer;
+  box-shadow:0 4px 10px rgba(0,0,0,.25);
+  transition:.2s;
+}
+.card:hover{transform:scale(1.04)}
+.card img{width:100%;height:120px;object-fit:cover}
+.card .info{padding:10px}
+.card h3{margin:0}
+.card small{color:#555}
+.card p{font-size:13px;margin:4px 0}
+.stars{color:#f5b301}
+
+.detail{
+  display:none;
+  max-width:760px;
+  margin:20px auto;
+  background:#fff;
+  color:#000;
+  border-radius:12px;
+  overflow:hidden;
+}
+.detail img{width:100%;max-height:300px;object-fit:cover}
+.detail .content{padding:20px}
+
+.row{margin-bottom:12px}
+.row label{font-weight:bold;font-size:13px}
+.row input,.row textarea,.row select{width:100%}
+
+.ingredients-view{
+  columns:2;
+  column-gap:30px;
+  font-size:14px;
+}
+.ingredients-view div{
+  break-inside:avoid;
+  margin-bottom:6px;
+}
+.ingredients-view div::before{
+  content:"• ";
+  font-weight:bold;
+}
+
+.actions{display:flex;gap:10px;margin-top:15px}
+.back{cursor:pointer;color:#007bff;margin-bottom:10px}
+.hidden{display:none}
+
+/* categoriebeheer paneel */
+.settings-btn{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:#fff;
+  color:#000;
+  border-radius:50%;
+  width:46px;
+  height:46px;
+  font-size:22px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
+.settings-panel{
+  position:fixed;
+  bottom:80px;
+  right:20px;
+  background:#fff;
+  color:#000;
+  padding:14px;
+  border-radius:12px;
+  width:260px;
+  box-shadow:0 6px 20px rgba(0,0,0,.4);
+}
+.settings-panel h3{
+  margin-top:0;
+  font-size:15px;
+}
+.settings-panel .controls{
+  justify-content:flex-start;
+  margin-bottom:10px;
+}
+</style>
+</head>
+
+<body>
+<div class="overlay">
+
+<h1>🍽️ De Patvisklokhuisjes recepten</h1>
+
+<div class="controls">
+  <input id="currentUser" placeholder="Gebruiker" value="Menuchem">
+  <button onclick="newRecipe()">➕ Recept toevoegen</button>
+</div>
+
+<div class="search-hero">
+  <input id="search" placeholder="🔍 Zoek recept">
+  <select id="catFilter"></select>
+  <select id="userFilter"></select>
+</div>
+
+<div id="list" class="recipes"></div>
+
+<!-- categoriebeheer -->
+<div class="settings-btn" onclick="toggleSettings()">⚙️</div>
+<div id="settings" class="settings-panel hidden">
+  <h3>Categoriebeheer</h3>
+  <div class="controls">
+    <input id="catAdd" placeholder="Nieuwe categorie">
+    <button onclick="addCategory()">+</button>
+  </div>
+  <div class="controls">
+    <select id="catEdit"></select>
+  </div>
+  <div class="controls">
+    <input id="catRename" placeholder="Nieuwe naam">
+    <button onclick="renameCategory()">✏️</button>
+    <button onclick="deleteCategory()">🗑️</button>
+  </div>
+</div>
+
+<!-- DETAIL -->
+<div id="detail" class="detail">
+  <img id="dImg">
+  <div class="content">
+    <div class="back" onclick="closeDetail()">← Terug</div>
+
+    <div class="row"><label>Titel</label><input id="dTitle" disabled></div>
+    <div class="row"><label>Categorie</label><select id="dCat" disabled></select></div>
+    <div class="row"><label>Door</label><input id="dUser" disabled></div>
+    <div class="row"><label>Aantal personen</label><input id="dServ" type="number" disabled></div>
+    <div class="row"><label>Omschrijving</label><textarea id="dDesc" disabled></textarea></div>
+
+    <!-- Foto upload, alleen zichtbaar bij bewerken/nieuw -->
+    <div class="row hidden" id="dImageRow">
+      <label>Foto uploaden</label>
+      <input type="file" id="dImageUpload" accept="image/*">
+    </div>
+
+    <div class="row">
+      <label>Ingrediënten</label>
+      <div id="ingredientsView" class="ingredients-view"></div>
+      <textarea id="dIng" class="hidden"></textarea>
+    </div>
+
+    <div class="row"><label>Bereidingswijze</label><textarea id="dMethod" disabled></textarea></div>
+    <div class="row"><label>Waardering (1–10)</label><input id="dRating" type="number" min="1" max="10" disabled></div>
+
+    <div class="actions">
+      <button id="editBtn" onclick="enableEdit()">✏️ Bewerken</button>
+      <button id="saveBtn" class="hidden" onclick="saveRecipe()">💾 Opslaan</button>
+      <button id="cancelBtn" class="hidden" onclick="cancelEdit()">❌ Annuleren</button>
+      <button id="deleteBtn" class="hidden" onclick="deleteRecipe()">🗑️ Verwijderen</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// === DATA & STORAGE ===
+let recipes = JSON.parse(localStorage.getItem('recipes') || '[]');
+if(recipes.length===0){
+  recipes=[{
+   title:"Pannenkoeken",
+   category:"Ontbijt",
+   user:"Menuchem",
+   rating:8,
+   servings:4,
+   image:"https://images.unsplash.com/photo-1587738347118-27d1c1a5d7f3",
+   description:"Klassieke Hollandse pannenkoeken.",
+   ingredients:["Bloem","Eieren","Melk"],
+   method:["Mengen","Bakken"]
+  }];
+}
+
+let categories = ["Ontbijt","Dessert","Hoofdgerecht","Overig"];
+let current=null,backup=null,isNew=false;
+
+// === FUNCTIES ===
+function saveToStorage(){localStorage.setItem('recipes',JSON.stringify(recipes))}
+
+function toggleSettings(){document.getElementById("settings").classList.toggle("hidden")}
+function autoResize(el){el.style.height="auto";el.style.height=el.scrollHeight+"px"}
+function enableEdit(){setEdit(true)}
+
+function renderIngredients(arr){
+ ingredientsView.innerHTML="";
+ arr.forEach(i=>{const d=document.createElement("div");d.textContent=i;ingredientsView.appendChild(d)});
+}
+
+function setEdit(on){
+ ["dTitle","dCat","dServ","dDesc","dMethod","dRating"].forEach(id=>document.getElementById(id).disabled=!on);
+ ingredientsView.classList.toggle("hidden",on);
+ dIng.classList.toggle("hidden",!on);
+ editBtn.classList.toggle("hidden",on);
+ saveBtn.classList.toggle("hidden",!on);
+ cancelBtn.classList.toggle("hidden",!on);
+ deleteBtn.classList.toggle("hidden",!on||isNew);
+
+ // foto upload zichtbaar alleen bij edit/nieuw
+ document.getElementById("dImageRow").classList.toggle("hidden", !on);
+}
+
+function openDetail(r,newFlag){
+ isNew=newFlag;
+ current=r;
+ backup=JSON.parse(JSON.stringify(r));
+ list.style.display="none";
+ detail.style.display="block";
+
+ dImg.src=r.image||"";
+ dTitle.value=r.title||"";
+ dUser.value=r.user;
+ dServ.value=r.servings||1;
+ dDesc.value=r.description||"";
+ dMethod.value=(r.method||[]).join("\n");
+ dRating.value=r.rating||5;
+ dIng.value=(r.ingredients||[]).join("\n");
+
+ dCat.innerHTML=categories.map(c=>`<option ${c===r.category?'selected':''}>${c}</option>`).join("");
+ renderIngredients(r.ingredients||[]);
+ [dDesc,dMethod,dIng].forEach(autoResize);
+ setEdit(newFlag);
+}
+
+// Foto upload functionaliteit
+document.getElementById("dImageUpload").addEventListener("change", function(e){
+  const file = e.target.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = function(evt){
+      dImg.src = evt.target.result;
+      current.image = evt.target.result;
+    }
+    reader.readAsDataURL(file);
+  }
+});
+
+function closeDetail(){detail.style.display="none";list.style.display="grid";render();saveToStorage()}
+
+function saveRecipe(){
+ Object.assign(current,{
+  title:dTitle.value,
+  category:dCat.value,
+  user:currentUser.value,
+  servings:+dServ.value,
+  description:dDesc.value,
+  ingredients:dIng.value.split("\n").filter(Boolean),
+  method:dMethod.value.split("\n").filter(Boolean),
+  rating:+dRating.value
+ });
+ if(isNew)recipes.push(current);
+ closeDetail();
+ saveToStorage();
+}
+
+function cancelEdit(){openDetail(backup,false)}
+function deleteRecipe(){recipes=recipes.filter(r=>r!==current);closeDetail();saveToStorage()}
+
+function newRecipe(){
+ openDetail({
+  title:"",
+  category:categories[0],
+  user:currentUser.value,
+  rating:5,
+  servings:1,
+  image:"",
+  description:"",
+  ingredients:[],
+  method:[]
+ },true);
+}
+
+function render(){
+ list.innerHTML="";
+ recipes.filter(r=>
+  r.title.toLowerCase().includes(search.value.toLowerCase()) &&
+  (catFilter.value==="all"||r.category===catFilter.value) &&
+  (userFilter.value==="all"||r.user===userFilter.value)
+ ).forEach(r=>{
+  const d=document.createElement("div");
+  d.className="card";
+  d.innerHTML=`
+   <img src="${r.image}">
+   <div class="info">
+    <h3>${r.title}</h3>
+    <small>👤 ${r.user}</small>
+    <p>${r.description}</p>
+    <div class="stars">${"★".repeat(r.rating)}${"☆".repeat(10-r.rating)}</div>
+   </div>`;
+  d.onclick=()=>openDetail(r,false);
+  list.appendChild(d);
+ });
+}
+
+function renderFilters(){
+ const sortedCats = [...categories].sort((a,b)=>a.localeCompare(b));
+ catFilter.innerHTML='<option value="all">Alle categorieën</option>'+sortedCats.map(c=>`<option>${c}</option>`).join("");
+ const sortedUsers = [...new Set(recipes.map(r=>r.user))].sort((a,b)=>a.localeCompare(b));
+ userFilter.innerHTML='<option value="all">Alle gebruikers</option>'+sortedUsers.map(u=>`<option>${u}</option>`).join("");
+ catEdit.innerHTML=sortedCats.map(c=>`<option>${c}</option>`).join("");
+}
+
+function addCategory(){if(catAdd.value&&!categories.includes(catAdd.value)){categories.push(catAdd.value);renderFilters()}catAdd.value=""}
+function renameCategory(){const o=catEdit.value,n=catRename.value.trim();if(!n)return;categories=categories.map(c=>c===o?n:c);recipes.forEach(r=>{if(r.category===o)r.category=n});renderFilters();render()}
+function deleteCategory(){const c=catEdit.value;categories=categories.filter(x=>x!==c);recipes.forEach(r=>{if(r.category===c)r.category="Overig"});if(!categories.includes("Overig"))categories.push("Overig");renderFilters();render()}
+
+search.oninput=render;
+catFilter.onchange=render;
+userFilter.onchange=render;
+
+renderFilters();render();
+</script>
+</body>
+</html>
